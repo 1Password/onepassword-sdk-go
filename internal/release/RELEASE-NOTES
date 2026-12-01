@@ -1,15 +1,13 @@
-# 1Password Go SDK v0.4.1
+# 1Password Go SDK v0.5.0
 
 ## NEW
 
-
-- **1Password Environment access:** The SDK can now read variables from a 1Password Environment.
-
-## IMPROVED
-
-- **Documentation:** The README now covers desktop app authentication and an updated list of supported functionality. Example code and comments are consistent with the other 1Password SDKs.
-- **Terms of Service:** The README now links the terms of service that apply to the 1Password APIs/SDKs.
+- **1Password Environments management:** You can now create, retrieve, list, rename and delete 1Password Environments, and create, retrieve, list, edit and delete their secrets using the SDK.
 
 ## FIXED
 
-- **CGO handling:** The SDK now builds with `CGO_ENABLED=0`. CGO is only required for Desktop App Integration.
+- **Concurrent client creation:** Service account clients created at the same time, before any other client exists, now share one WebAssembly core. Before, each could load its own copy, so peak memory use grew with every concurrent client.
+
+## DEPRECATED
+
+- **`GetVariables`:** `GetVariables` and its `GetVariablesResponse` and `EnvironmentVariable` types are deprecated. Use `ListSecrets` instead, which accepts an Environment name or ID and returns secrets directly. To include concealed secret values, set `reveal` to `true`.
