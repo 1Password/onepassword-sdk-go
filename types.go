@@ -21,6 +21,16 @@ type AddressFieldDetails struct {
 	// The state
 	State string `json:"state"`
 }
+
+// A new secret for a 1Password Environment.
+type CreateEnvironmentSecretInput struct {
+	// The secret's name. The name must match `[a-zA-Z_][a-zA-Z0-9_]*`.
+	Name string `json:"name"`
+	// The secret's value.
+	Value *string `json:"value,omitempty"`
+	// Whether the secret's value is concealed. Defaults to `true`.
+	Concealed *bool `json:"concealed,omitempty"`
+}
 type DocumentCreateParams struct {
 	// The name of the file
 	Name string `json:"name"`
@@ -28,7 +38,44 @@ type DocumentCreateParams struct {
 	Content []byte `json:"content"`
 }
 
-// Represents an environment variable (name:value pair) and its masked state
+// Changes to make to a secret in a 1Password Environment. Anything not set
+// is left unchanged.
+type EditEnvironmentSecretInput struct {
+	// The secret's new name. The name must match `[a-zA-Z_][a-zA-Z0-9_]*`.
+	Name *string `json:"name,omitempty"`
+	// The secret's new value.
+	Value *string `json:"value,omitempty"`
+	// Whether the secret's value is concealed.
+	Concealed *bool `json:"concealed,omitempty"`
+}
+
+// A 1Password Environment.
+type Environment struct {
+	// The Environment's UUID.
+	ID string `json:"id"`
+	// The Environment's name.
+	Name string `json:"name"`
+	// The content version number
+	ContentVersion uint32 `json:"contentVersion"`
+	// The UTC date and time the environment was created
+	CreatedAt time.Time `json:"createdAt"`
+	// The UTC date and time the environment was last updated
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// A single secret from a 1Password Environment.
+type EnvironmentSecret struct {
+	// The secret's name.
+	Name string `json:"name"`
+	// The secret's value.
+	Value string `json:"value"`
+	// Whether the secret's value is concealed.
+	Concealed bool `json:"concealed"`
+}
+
+// One environment variable resolved by the credential broker.
+//
+// Used by the Environments API (`GetVariablesResponse`).
 type EnvironmentVariable struct {
 	// An environment variable's name
 	Name string `json:"name"`
@@ -116,8 +163,9 @@ const (
 type VaultAccessorType string
 
 const (
-	VaultAccessorTypeUser  VaultAccessorType = "user"
-	VaultAccessorTypeGroup VaultAccessorType = "group"
+	VaultAccessorTypeUser   VaultAccessorType = "user"
+	VaultAccessorTypeGroup  VaultAccessorType = "group"
+	VaultAccessorTypeBroker VaultAccessorType = "broker"
 )
 
 // Represents the vault access information.
@@ -1047,7 +1095,7 @@ type Vault struct {
 	ActiveItemCount uint32 `json:"activeItemCount"`
 	// The content version number of the vault. It gets incremented whenever the state of the vault's contents changes (e.g. items from within the vault get created or updated).
 	ContentVersion uint32 `json:"contentVersion"`
-	// The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its title or icon.
+	// The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its name or icon.
 	AttributeVersion uint32 `json:"attributeVersion"`
 	// The access information associated with the vault.
 	Access []VaultAccess `json:"access,omitempty"`
@@ -1081,7 +1129,7 @@ type VaultOverview struct {
 	ActiveItemCount uint32 `json:"activeItemCount"`
 	// The content version number of the vault. It gets incremented whenever the state of the vault's contents changes (e.g. items from within the vault get created or updated).
 	ContentVersion uint32 `json:"contentVersion"`
-	// The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its title or icon.
+	// The attribute version number of the vault. It gets incremented whenever vault presentation information changes, such as its name or icon.
 	AttributeVersion uint32 `json:"attributeVersion"`
 	// The time the vault was created at
 	CreatedAt time.Time `json:"createdAt"`

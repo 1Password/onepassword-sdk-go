@@ -9,10 +9,88 @@ import (
 	"github.com/1password/onepassword-sdk-go/internal"
 )
 
-// The Environments API holds all the operations the SDK client can perform on 1Password Environments.
+// The Environments API holds all the operations the SDK client can perform
+// on 1Password Environments and the secrets inside them.
 type EnvironmentsAPI interface {
 	// Get environment variables belonging to an Environment.
+	//
+	// `get_variables` is deprecated use `list_secrets` instead.
 	GetVariables(ctx context.Context, environmentID string) (GetVariablesResponse, error)
+
+	// Create a new Environment.
+	//
+	// `environment_name` accepts a name for the new Environment. A name that
+	// is empty or starts or ends with whitespace is an error.
+	Create(ctx context.Context, environmentName string) (Environment, error)
+
+	// Get an Environment by name or ID.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	Get(ctx context.Context, environmentNameID string) (Environment, error)
+
+	// List all accessible Environments.
+	List(ctx context.Context) ([]Environment, error)
+
+	// Edit an existing Environment.
+	//
+	// `environment_name_id` accepts an ID or name for the Environment. A name
+	// that matches more than one Environment is an error.
+	//
+	// `name` accepts the new name for the Environment. A name that is empty
+	// or starts or ends with whitespace is an error.
+	Edit(ctx context.Context, environmentNameID string, name string) (Environment, error)
+
+	// Delete an Environment by name or ID.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	Delete(ctx context.Context, environmentNameID string) error
+
+	// Get a single secret from an Environment.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	//
+	// `secret_name` is the name of the secret to get. A name that
+	// matches more than one secret in the Environment is an error.
+	//
+	// `reveal` controls whether a concealed secret's value is returned;
+	// when `reveal` is `false`, a concealed value is withheld.
+	GetSecret(ctx context.Context, environmentNameID string, secretName string, reveal bool) (EnvironmentSecret, error)
+
+	// List all secrets in an Environment.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	//
+	// `reveal` controls whether concealed secrets' values are returned;
+	// when `reveal` is `false`, concealed values are withheld.
+	ListSecrets(ctx context.Context, environmentNameID string, reveal bool) ([]EnvironmentSecret, error)
+
+	// Create a secret in an Environment.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	CreateSecret(ctx context.Context, environmentNameID string, input CreateEnvironmentSecretInput) (EnvironmentSecret, error)
+
+	// Edit a single secret in an Environment.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	//
+	// `secret_name` is the name of the secret to edit. A name that
+	// matches more than one secret in the Environment is an error.
+	EditSecret(ctx context.Context, environmentNameID string, secretName string, input EditEnvironmentSecretInput) (EnvironmentSecret, error)
+
+	// Delete a single secret from an Environment.
+	//
+	// `environment_name_id` accepts either the Environment's name or its
+	// ID; a name that matches more than one Environment is an error.
+	//
+	// `secret_name` is the name of the secret to delete. A name that
+	// matches more than one secret in the Environment is an error.
+	DeleteSecret(ctx context.Context, environmentNameID string, secretName string) error
 }
 
 type EnvironmentsSource struct {
@@ -24,6 +102,8 @@ func NewEnvironmentsSource(inner *internal.InnerClient) EnvironmentsAPI {
 }
 
 // Get environment variables belonging to an Environment.
+//
+// `get_variables` is deprecated use `list_secrets` instead.
 func (e EnvironmentsSource) GetVariables(ctx context.Context, environmentID string) (GetVariablesResponse, error) {
 	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsGetVariables", map[string]interface{}{
 		"environment_id": environmentID,
@@ -37,4 +117,199 @@ func (e EnvironmentsSource) GetVariables(ctx context.Context, environmentID stri
 		return GetVariablesResponse{}, err
 	}
 	return result, nil
+}
+
+// Create a new Environment.
+//
+// `environment_name` accepts a name for the new Environment. A name that
+// is empty or starts or ends with whitespace is an error.
+func (e EnvironmentsSource) Create(ctx context.Context, environmentName string) (Environment, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsCreate", map[string]interface{}{
+		"environment_name": environmentName,
+	})
+	if err != nil {
+		return Environment{}, err
+	}
+	var result Environment
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return Environment{}, err
+	}
+	return result, nil
+}
+
+// Get an Environment by name or ID.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+func (e EnvironmentsSource) Get(ctx context.Context, environmentNameID string) (Environment, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsGet", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+	})
+	if err != nil {
+		return Environment{}, err
+	}
+	var result Environment
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return Environment{}, err
+	}
+	return result, nil
+}
+
+// List all accessible Environments.
+func (e EnvironmentsSource) List(ctx context.Context) ([]Environment, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsList", map[string]interface{}{})
+	if err != nil {
+		return nil, err
+	}
+	var result []Environment
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// Edit an existing Environment.
+//
+// `environment_name_id` accepts an ID or name for the Environment. A name
+// that matches more than one Environment is an error.
+//
+// `name` accepts the new name for the Environment. A name that is empty
+// or starts or ends with whitespace is an error.
+func (e EnvironmentsSource) Edit(ctx context.Context, environmentNameID string, name string) (Environment, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsEdit", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"name":                name,
+	})
+	if err != nil {
+		return Environment{}, err
+	}
+	var result Environment
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return Environment{}, err
+	}
+	return result, nil
+}
+
+// Delete an Environment by name or ID.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+func (e EnvironmentsSource) Delete(ctx context.Context, environmentNameID string) error {
+	_, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsDelete", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+	})
+	return err
+}
+
+// Get a single secret from an Environment.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+//
+// `secret_name` is the name of the secret to get. A name that
+// matches more than one secret in the Environment is an error.
+//
+// `reveal` controls whether a concealed secret's value is returned;
+// when `reveal` is `false`, a concealed value is withheld.
+func (e EnvironmentsSource) GetSecret(ctx context.Context, environmentNameID string, secretName string, reveal bool) (EnvironmentSecret, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsGetSecret", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"secret_name":         secretName,
+		"reveal":              reveal,
+	})
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	var result EnvironmentSecret
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	return result, nil
+}
+
+// List all secrets in an Environment.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+//
+// `reveal` controls whether concealed secrets' values are returned;
+// when `reveal` is `false`, concealed values are withheld.
+func (e EnvironmentsSource) ListSecrets(ctx context.Context, environmentNameID string, reveal bool) ([]EnvironmentSecret, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsListSecrets", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"reveal":              reveal,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var result []EnvironmentSecret
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// Create a secret in an Environment.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+func (e EnvironmentsSource) CreateSecret(ctx context.Context, environmentNameID string, input CreateEnvironmentSecretInput) (EnvironmentSecret, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsCreateSecret", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"input":               input,
+	})
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	var result EnvironmentSecret
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	return result, nil
+}
+
+// Edit a single secret in an Environment.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+//
+// `secret_name` is the name of the secret to edit. A name that
+// matches more than one secret in the Environment is an error.
+func (e EnvironmentsSource) EditSecret(ctx context.Context, environmentNameID string, secretName string, input EditEnvironmentSecretInput) (EnvironmentSecret, error) {
+	resultString, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsEditSecret", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"secret_name":         secretName,
+		"input":               input,
+	})
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	var result EnvironmentSecret
+	err = json.Unmarshal([]byte(*resultString), &result)
+	if err != nil {
+		return EnvironmentSecret{}, err
+	}
+	return result, nil
+}
+
+// Delete a single secret from an Environment.
+//
+// `environment_name_id` accepts either the Environment's name or its
+// ID; a name that matches more than one Environment is an error.
+//
+// `secret_name` is the name of the secret to delete. A name that
+// matches more than one secret in the Environment is an error.
+func (e EnvironmentsSource) DeleteSecret(ctx context.Context, environmentNameID string, secretName string) error {
+	_, err := clientInvoke(ctx, e.InnerClient, "EnvironmentsDeleteSecret", map[string]interface{}{
+		"environment_name_id": environmentNameID,
+		"secret_name":         secretName,
+	})
+	return err
 }
