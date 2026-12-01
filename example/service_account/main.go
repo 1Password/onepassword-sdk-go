@@ -61,6 +61,10 @@ func main() {
 		}
 		// [developer-docs.sdk.go.get-environment-variables]-end
 	}
+
+	if os.Getenv("OP_ENVIRONMENTS_EXAMPLE") != "" {
+		manageEnvironments(client)
+	}
 }
 
 func showcaseBatchItemOperations(client *onepassword.Client, vaultID string) {
@@ -842,4 +846,165 @@ func showcaseGroupPermissionOperations(client *onepassword.Client, vaultID strin
 	}
 	fmt.Printf("Group details: %v\n", group)
 	// [developer-docs.sdk.go.get-group]-end
+}
+
+func manageEnvironments(client *onepassword.Client) {
+	// Use a unique name, so reruns and parallel runs don't collide
+	environmentName := "Go SDK Staging " + rand.Text()[:8]
+	newEnvironmentName := environmentName + " (US)"
+
+	environment := createEnvironment(client, environmentName)
+	deleted := false
+	defer func() {
+		// If a step failed, delete the Environment by its ID
+		if !deleted {
+			if err := client.Environments().Delete(context.Background(), environment.ID); err != nil {
+				fmt.Printf("Failed to delete Environment %s: %v\n", environment.ID, err)
+			}
+		}
+	}()
+
+	getEnvironment(client, environmentName)
+	listEnvironments(client)
+	editEnvironment(client, environmentName, newEnvironmentName)
+	createEnvironmentSecret(client, newEnvironmentName)
+	getEnvironmentSecret(client, newEnvironmentName)
+	listEnvironmentSecrets(client, newEnvironmentName)
+	editEnvironmentSecret(client, newEnvironmentName)
+	deleteEnvironmentSecret(client, newEnvironmentName)
+	deleteEnvironment(client, newEnvironmentName)
+	deleted = true
+}
+
+func createEnvironment(client *onepassword.Client, environmentName string) onepassword.Environment {
+	// [developer-docs.sdk.go.create-environment]-start
+	// Create an Environment
+	environment, err := client.Environments().Create(context.Background(), environmentName)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Created Environment %s (%s)\n", environment.Name, environment.ID)
+	// [developer-docs.sdk.go.create-environment]-end
+	return environment
+}
+
+func getEnvironment(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.get-environment]-start
+	// Get an Environment by name or ID
+	environment, err := client.Environments().Get(context.Background(), environmentName)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Environment %s was last updated at %s\n", environment.Name, environment.UpdatedAt)
+	// [developer-docs.sdk.go.get-environment]-end
+}
+
+func listEnvironments(client *onepassword.Client) {
+	// [developer-docs.sdk.go.list-environments]-start
+	// List all accessible Environments
+	environments, err := client.Environments().List(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	for _, environment := range environments {
+		fmt.Printf("%s: %s\n", environment.ID, environment.Name)
+	}
+	// [developer-docs.sdk.go.list-environments]-end
+}
+
+func editEnvironment(client *onepassword.Client, environmentName string, newEnvironmentName string) {
+	// [developer-docs.sdk.go.edit-environment]-start
+	// Edit an Environment's name
+	environment, err := client.Environments().Edit(context.Background(), environmentName, newEnvironmentName)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Environment name is now %s\n", environment.Name)
+	// [developer-docs.sdk.go.edit-environment]-end
+}
+
+func deleteEnvironment(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.delete-environment]-start
+	// Delete an Environment
+	err := client.Environments().Delete(context.Background(), environmentName)
+	if err != nil {
+		panic(err)
+	}
+	// [developer-docs.sdk.go.delete-environment]-end
+}
+
+func createEnvironmentSecret(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.create-environment-secret]-start
+	value := "localhost"
+	concealed := false
+
+	// Create a secret in an Environment
+	secret, err := client.Environments().CreateSecret(context.Background(), environmentName, onepassword.CreateEnvironmentSecretInput{
+		Name:      "DB_HOST",
+		Value:     &value,
+		Concealed: &concealed,
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Created secret %s\n", secret.Name)
+	// [developer-docs.sdk.go.create-environment-secret]-end
+}
+
+func getEnvironmentSecret(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.get-environment-secret]-start
+	// Get a secret from an Environment and reveal its value
+	secret, err := client.Environments().GetSecret(context.Background(), environmentName, "DB_HOST", true)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("%s=%s (concealed: %t)\n", secret.Name, secret.Value, secret.Concealed)
+	// [developer-docs.sdk.go.get-environment-secret]-end
+
+	// Get it without revealing the value. A concealed secret's value comes back empty.
+	unrevealedSecret, err := client.Environments().GetSecret(context.Background(), environmentName, "DB_HOST", false)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("%s=%s (concealed: %t)\n", unrevealedSecret.Name, unrevealedSecret.Value, unrevealedSecret.Concealed)
+}
+
+func listEnvironmentSecrets(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.list-environment-secrets]-start
+	// List the secrets in an Environment and reveal their values
+	secrets, err := client.Environments().ListSecrets(context.Background(), environmentName, true)
+	if err != nil {
+		panic(err)
+	}
+	for _, secret := range secrets {
+		fmt.Printf("%s=%s (concealed: %t)\n", secret.Name, secret.Value, secret.Concealed)
+	}
+	// [developer-docs.sdk.go.list-environment-secrets]-end
+}
+
+func editEnvironmentSecret(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.edit-environment-secret]-start
+	newValue := "db.internal.example.com"
+	concealed := true
+
+	// Edit a secret in an Environment
+	secret, err := client.Environments().EditSecret(context.Background(), environmentName, "DB_HOST", onepassword.EditEnvironmentSecretInput{
+		Value:     &newValue,
+		Concealed: &concealed,
+	})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("Updated secret %s\n", secret.Name)
+	// [developer-docs.sdk.go.edit-environment-secret]-end
+}
+
+func deleteEnvironmentSecret(client *onepassword.Client, environmentName string) {
+	// [developer-docs.sdk.go.delete-environment-secret]-start
+	// Delete a secret from an Environment
+	err := client.Environments().DeleteSecret(context.Background(), environmentName, "DB_HOST")
+	if err != nil {
+		panic(err)
+	}
+	// [developer-docs.sdk.go.delete-environment-secret]-end
 }
