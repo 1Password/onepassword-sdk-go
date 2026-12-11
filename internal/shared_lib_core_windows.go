@@ -5,12 +5,16 @@ package internal
 import (
 	"encoding/json"
 	"errors"
+	"sync"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
 type SharedLibCore struct {
+	// lock serializes calls into the shared library, which is shared by every client in the process
+	// and does not support concurrent requests.
+	lock        sync.Mutex
 	accountName string
 	dll         *windows.DLL
 	procSend    *windows.Proc
@@ -45,6 +49,9 @@ func (slc *SharedLibCore) callSharedLibrary(input []byte) ([]byte, error) {
 	if len(input) == 0 {
 		return nil, errors.New("internal: empty input")
 	}
+
+	slc.lock.Lock()
+	defer slc.lock.Unlock()
 
 	// Signature we’re calling (from Rust exports):
 	// int32_t op_sdk_ipc_send_message(const uint8_t* msg_ptr, size_t msg_len,

@@ -11,7 +11,11 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"sync"
 )
+
+// coreLibMu guards lazy initialization of the process-wide coreLib.
+var coreLibMu sync.Mutex
 
 type Request struct {
 	Kind        string `json:"kind"`
@@ -71,16 +75,27 @@ func find1PasswordLibPath() (string, error) {
 }
 
 func GetSharedLibCore(accountName string) (*CoreWrapper, error) {
-	if coreLib == nil {
+	return getSharedLibCore(accountName, func() (*SharedLibCore, error) {
 		libPath, err := find1PasswordLibPath()
 		if err != nil {
 			return nil, err
 		}
-		coreLib, err = loadCore(libPath)
+		return loadCore(libPath)
+	})
+}
+
+// getSharedLibCore loads the shared library at most once per process, even when called concurrently.
+func getSharedLibCore(accountName string, load func() (*SharedLibCore, error)) (*CoreWrapper, error) {
+	coreLibMu.Lock()
+	defer coreLibMu.Unlock()
+
+	if coreLib == nil {
+		loaded, err := load()
 		if err != nil {
 			return nil, err
 		}
-		coreLib.accountName = accountName
+		loaded.accountName = accountName
+		coreLib = loaded
 	}
 
 	coreWrapper := CoreWrapper{InnerCore: coreLib}

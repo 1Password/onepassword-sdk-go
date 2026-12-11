@@ -5,6 +5,7 @@ package internal
 import (
 	"encoding/json"
 	"errors"
+	"sync"
 	"unsafe"
 )
 
@@ -71,6 +72,9 @@ static int close_library(void* handle) {
 import "C"
 
 type SharedLibCore struct {
+	// lock serializes calls into the shared library, which is shared by every client in the process
+	// and does not support concurrent requests.
+	lock         sync.Mutex
 	accountName  string
 	handle       unsafe.Pointer
 	sendMessage  C.send_message_t
@@ -117,6 +121,9 @@ func (slc *SharedLibCore) callSharedLibrary(input []byte) ([]byte, error) {
 	if len(input) == 0 {
 		return nil, errors.New("internal: empty input")
 	}
+
+	slc.lock.Lock()
+	defer slc.lock.Unlock()
 
 	var outBuf *C.uint8_t
 	var outLen C.size_t
