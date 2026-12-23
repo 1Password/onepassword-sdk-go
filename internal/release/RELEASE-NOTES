@@ -1,8 +1,13 @@
-# 1Password Go SDK v0.4.0
+# 1Password Go SDK v0.5.0
 
 ## NEW
 
-- **Desktop App integration:** The SDK can now authenticate via an authorization prompt from the 1Password app.
-- **Vault CRUDL:** You can now fully manage 1Password vaults with the SDK, including creating, reading, updating, deleting and listing.
-- **Vault group permission management operations:** You can now grant, update and revoke group access to vaults using `grantGroupPermissions`, `updateGroupPermissions`, and `revokeGroupPermissions` functions.
-- **Item batch management:** You can now retrieve, create, update and delete items in batch, enabling more scalable item management.
+- **1Password Environments management:** You can now create, get, list, edit and delete 1Password Environments and their secrets using the SDK.
+
+## FIXED
+
+- **Concurrent client creation:** Service account clients created at the same time, before any other client exists, now share one WebAssembly core. Before, each could load its own copy, so peak memory use grew with every concurrent client.
+
+## DEPRECATED
+
+- **`GetVariables`:** `GetVariables` and its `GetVariablesResponse` and `EnvironmentVariable` types are deprecated. Use `ListSecrets` instead, which accepts an Environment name or ID and returns secrets directly. To include concealed secret values, set `reveal` to `true`.
