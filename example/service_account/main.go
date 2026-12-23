@@ -513,7 +513,6 @@ func createSSHKeyItem(client *onepassword.Client) {
 	}
 
 	// Fetch all SSH key attributes
-	fmt.Println(createdItem.Fields[0].Value)
 	if sshAttributes := createdItem.Fields[0].Details.SSHKey(); sshAttributes != nil {
 		fmt.Println(createdItem.Fields[0].Details.SSHKey().PublicKey)
 		fmt.Println(createdItem.Fields[0].Details.SSHKey().Fingerprint)
